@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 Code · 学习工作台（方案 A · 精密机械控制台）</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --flapf:"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  --side:#13151A; --side-line:#20232B;
+  --chat:#17191F; --chat-2:#1E2129; --chat-3:#242832; --chat-line:#272B35;
+  --tx:#E7E9EE; --tx-2:#A4A9B5; --tx-3:#737887;
+  --ui:#8E9DFF;
+  --eng:#2A2825; --eng-2:#5C574F; --eng-3:#8A8378;
+  --ver:#D84B28; --ver-hi:#F2683F; --ver-dk:#A83418;
+  --emer:#299E62; --emer-hi:#36C97D; --emer-dk:#1D7548;
+  --ivory:#FAF7F0;
+  --fd:90ms;
+}
+html,body{height:100%;overflow:hidden;background:#0C0E12;color:var(--tx);font:13.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ver);outline-offset:2px}
+
+/* ═════════════ WINDOW SHELL (clears bottom prototype switcher) ═════════════ */
+.window{
+  height:calc(100vh - 64px);
+  margin:10px 12px 0;
+  display:grid;
+  grid-template-rows:34px minmax(0,1fr);
+  border-radius:12px;
+  overflow:hidden;
+  background:var(--side);
+  border:1px solid #262932;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.titlebar{
+  display:grid;grid-template-columns:120px 1fr 120px;align-items:center;
+  padding:0 14px;background:#101216;border-bottom:1px solid #1E2128;
+  user-select:none;
+}
+.lights{display:flex;gap:7px}
+.lights i{width:10px;height:10px;border-radius:50%;background:#30343E}
+.tb-mid{text-align:center;font:500 12px/1 var(--sans);color:var(--tx-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-mid b{color:var(--tx);font-weight:600;margin-right:6px}
+.tb-right{text-align:right;font:11px var(--mono);color:var(--tx-3)}
+
+.main{display:grid;grid-template-columns:192px minmax(0,1fr) 416px;min-height:0;min-width:0}
+@media (max-width:1100px){.main{grid-template-columns:180px minmax(0,1fr) 364px}}
+
+/* ═════════════ LEFT SIDEBAR ═════════════ */
+.side{
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+  background:var(--side);border-right:1px solid var(--side-line);
+  padding:10px 8px;gap:4px;
+}
+.side-new{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;margin-bottom:8px;border:1px solid #252832;border-radius:8px;
+  background:#191C23;color:var(--tx);font-size:12.5px;cursor:pointer;
+  transition:background-color .14s;
+}
+.side-new:hover{background:#21252E}
+.side-new kbd{font:10.5px var(--mono);color:var(--tx-3)}
+.side-sec{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 8px 6px;font:600 11px var(--sans);color:var(--tx-3);letter-spacing:.04em;
+}
+.side-sec em{font:10.5px var(--mono);font-style:normal}
+.thr{
+  display:block;padding:8px 9px;border-radius:8px;text-decoration:none;
+  color:var(--tx-2);transition:background-color .14s,color .14s;
+}
+.thr:hover{background:#1A1D24;color:var(--tx)}
+.thr.active{background:#1F232C;color:var(--tx);box-shadow:inset 0 0 0 1px #2B303C}
+.thr-t{display:block;font-size:12.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thr-m{display:flex;align-items:center;gap:6px;margin-top:3px;font:11px var(--sans);color:var(--tx-3);white-space:nowrap;overflow:hidden}
+.thr-dot{width:6px;height:6px;border-radius:50%;background:#3A3F4B;flex:none}
+.thr-dot.live{background:var(--ver)}
+.side-fill{flex:1}
+.side-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:0 -8px -10px;padding:9px 14px;border-top:1px solid var(--side-line);
+  font-size:12px;color:var(--tx-3);
+}
+.side-reset{border:0;background:none;color:var(--tx-3);font:11.5px var(--sans);cursor:pointer}
+.side-reset:hover{color:var(--tx)}
+
+/* ═════════════ CENTER CHAT ═════════════ */
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--chat)}
+.chat-head{
+  flex:none;height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;
+  border-bottom:1px solid var(--chat-line);
+}
+.ch-title{font-weight:600;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-ctx{
+  font:11px var(--sans);color:var(--tx-3);padding:2px 8px;border-radius:999px;
+  background:#1E222A;border:1px solid #2A2E39;white-space:nowrap;
+}
+.ch-sp{flex:1}
+.ch-ic{width:26px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--tx-3);font:11px var(--mono)}
+.ch-ic.on{background:#242831;color:var(--tx)}
+
+.chat-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:18px 0 16px}
+.col{max-width:650px;margin:0 auto;padding:0 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.u-wrap{align-self:flex-end;max-width:86%;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.u-msg{
+  background:var(--chat-3);border:1px solid #303542;border-radius:14px 14px 4px 14px;
+  padding:9px 13px;color:var(--tx);font-size:13.5px;line-height:1.58;overflow-wrap:anywhere;
+}
+.u-meta{font:10.5px var(--sans);color:var(--tx-3)}
+.a-msg{display:flex;flex-direction:column;gap:10px;min-width:0}
+.a-text p{margin:0 0 8px;color:#CFD3DC;line-height:1.68}
+.a-text p:last-child{margin-bottom:0}
+.a-text b{color:var(--tx);font-weight:600}
+.a-text code{background:#232731;border-radius:4px;padding:1px 5px;font:12px var(--mono);color:#E8E3D8}
+.muted{color:var(--tx-3)!important}
+pre.code{
+  background:#111318;border:1px solid var(--chat-line);border-radius:8px;
+  padding:10px 12px;font:11.5px/1.65 var(--mono);color:#C9CDD5;overflow-x:auto;white-space:pre;
+}
+.kw{color:#8EA4FF}.st{color:#9FD39A}.cm{color:#6C7280}.nm{color:#E8B46A}
+
+.tool{border:1px solid var(--chat-line);border-radius:8px;background:#1A1C23}
+.tool-head{
+  display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;
+  background:none;border:0;cursor:pointer;text-align:left;font:12px var(--sans);color:var(--tx-2);
+}
+.tool-head:hover{color:var(--tx)}
+.tool-car{color:var(--tx-3);transition:transform .16s}
+.tool.open .tool-car{transform:rotate(90deg)}
+.tool-ok{margin-left:auto;color:#6FCF97;font:11px var(--sans)}
+.tool-body{display:none;border-top:1px solid var(--chat-line);padding:9px 11px;font:11.5px/1.6 var(--sans);color:var(--tx-2)}
+.tool.open .tool-body{display:block}
+.sop{list-style:none;counter-reset:s;display:grid;gap:4px}
+.sop li{counter-increment:s;display:flex;gap:8px}
+.sop li::before{content:counter(s,decimal-leading-zero);font:10.5px/1.8 var(--mono);color:var(--tx-3)}
+
+.render{border:1px solid var(--chat-line);border-radius:10px;background:#1A1D25;overflow:hidden}
+.render-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 11px;border-bottom:1px solid var(--chat-line);font:11.5px var(--sans);color:var(--tx-2);
+}
+.render-head b{color:var(--tx);font-weight:600}
+.render-body{padding:12px}
+.seg{display:inline-flex;background:#111318;border:1px solid var(--chat-line);border-radius:7px;padding:2px}
+.seg button{border:0;background:none;color:var(--tx-3);font-size:11.5px;padding:3px 9px;border-radius:5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#2C303C;color:var(--tx)}
+.mv-grid{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr);gap:4px 8px;font:11px/1.45 var(--mono)}
+.mv-h{color:var(--tx-3);font-size:10px;letter-spacing:.08em}
+.mv-t{color:#5A6070;font-size:10px;align-self:center}
+.mv-c{background:#21252E;border-radius:5px;padding:4px 7px;color:var(--tx-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-c.e{background:none;box-shadow:inset 0 0 0 1px #262A34}
+.mv-c.hit{box-shadow:inset 0 0 0 1px var(--ui);color:var(--tx)}
+.mv-c b{color:#F0C27A;font-weight:600}
+.mv-note{margin-top:9px;font-size:12px;color:var(--tx-2)}
+.render[data-iso="rc"] .rr-only,.render[data-iso="rr"] .rc-only{display:none}
+
+.clear-box{margin:8px 0}
+.clear{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.clear::before,.clear::after{content:"";height:1px;background:linear-gradient(90deg,transparent,#484E5C)}
+.clear::after{background:linear-gradient(90deg,#484E5C,transparent)}
+.clear-l{font:11px var(--sans);color:var(--tx-2);padding:2px 10px;border:1px solid #353A47;border-radius:999px;background:#13151B;white-space:nowrap}
+.clear-l b{color:#F29B78;font-weight:600}
+.clear-s{text-align:center;font:11px var(--sans);color:var(--tx-3);margin-top:4px}
+
+.ask{border:1px solid #363C4A;border-radius:10px;background:#1C2028;padding:13px}
+.ask-head{display:flex;justify-content:space-between;font:11px var(--sans);color:var(--tx-3);margin-bottom:8px}
+.ask-q{font-size:13.5px;color:var(--tx);margin-bottom:10px;line-height:1.58}
+.ask-opts{display:grid;gap:6px}
+.opt{
+  position:relative;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;
+  box-shadow:inset 0 0 0 1px var(--chat-line);cursor:pointer;color:var(--tx-2);font-size:12.5px;
+  transition:background-color .14s;
+}
+.opt:hover{background:#222630}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt-k{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:10.5px var(--mono);box-shadow:inset 0 0 0 1px #3E4452;color:var(--tx-3);flex:none}
+.opt.sel{box-shadow:inset 0 0 0 1px var(--ui);color:var(--tx);background:rgba(142,157,255,.08)}
+.opt.sel .opt-k{background:var(--ui);color:#10121A;box-shadow:none}
+.opt.right{box-shadow:inset 0 0 0 1px #4FB884}
+.opt.wrong{box-shadow:inset 0 0 0 1px #C8553A}
+.ask-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;font-size:11.5px;color:var(--tx-3)}
+.btn-p{border:0;border-radius:7px;padding:6px 14px;background:var(--tx);color:#14161B;font-size:12px;font-weight:600;cursor:pointer}
+.btn-p:disabled{opacity:.35;cursor:default}
+.ask.done .opt{cursor:default}
+.ask.done .opt:hover{background:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  border:1px solid #353B49;border-radius:8px;padding:6px 11px;background:#1E222B;
+  color:var(--tx);font-size:12px;cursor:pointer;text-align:left;line-height:1.45;
+  transition:background-color .14s,border-color .14s;
+}
+.chip:hover{background:#252A36;border-color:#4B5264}
+.chips.used .chip{opacity:.38;cursor:default;pointer-events:none}
+.chips.used .chip.picked{opacity:1;border-color:var(--ui)}
+
+.composer{flex:none;padding:8px 16px 12px}
+.comp-box{max-width:650px;margin:0 auto;border:1px solid #303542;border-radius:12px;background:var(--chat-2);padding:9px 12px 8px}
+.comp-box:focus-within{border-color:#4A5163}
+.comp-box textarea{display:block;width:100%;height:38px;resize:none;background:none;border:0;outline:none;color:var(--tx);font:13px/1.5 var(--sans)}
+.comp-box textarea::placeholder{color:var(--tx-3)}
+.comp-row{display:flex;align-items:center;gap:6px}
+.comp-chip{font:11px var(--sans);color:var(--tx-3);border:1px solid var(--chat-line);border-radius:6px;padding:1px 8px}
+.comp-sp{flex:1}
+.send{width:28px;height:28px;border-radius:50%;border:0;background:var(--tx);color:#14161B;font-weight:700;cursor:pointer}
+
+/* ═════════════ RIGHT · BRAUN MECHANICAL STUDY CONSOLE (DISTILLED CORE) ═════════════ */
+.console{
+  position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+  padding:8px 12px 10px;color:var(--eng);
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 1px,rgba(0,0,0,.014) 1px 2px,transparent 2px 4px),
+    linear-gradient(180deg,#EFEBE4 0%,#E8E3DB 55%,#DFD9D0 100%);
+  border-left:1px solid #050506;box-shadow:inset 1px 0 0 rgba(255,255,255,.75);
+}
+
+.addr{flex:none;display:flex;align-items:center;gap:6px;height:20px}
+.addr-win{
+  flex:1;min-width:0;height:19px;display:flex;align-items:center;padding:0 8px;border-radius:4px;
+  background:#DDD7CD;box-shadow:inset 0 1px 2px rgba(60,50,40,.32),0 1px 0 rgba(255,255,255,.85);
+  font:10.5px var(--mono);color:var(--eng-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Single Unambiguous Top Split-Flap Deck (03 + Eyebrow Module + Bold Current Lesson Title) */
+.deck-wrap{
+  flex:none;position:relative;margin-top:8px;padding:7px 16px;border-radius:10px;
+  background:linear-gradient(#E3DED6,#EEEAE3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(70,58,46,.16),0 1px 2px rgba(70,58,46,.12);
+}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FDFBF7,#CBC4B8 58%,#9C9488);box-shadow:0 0 0 1px rgba(60,50,40,.35),0 1px 0 rgba(255,255,255,.8),inset 0 -1px 1px rgba(0,0,0,.15)}
+.screw::after{content:"";position:absolute;left:1.5px;right:1.5px;top:4px;height:1px;background:rgba(55,45,35,.6);transform:rotate(var(--r,35deg))}
+.s-tl{left:5px;top:5px;--r:32deg}.s-tr{right:5px;top:5px;--r:-58deg}.s-bl{left:5px;bottom:5px;--r:-12deg}.s-br{right:5px;bottom:5px;--r:71deg}
+
+.deck{
+  border-radius:8px;padding:9px 12px;
+  background:linear-gradient(#161616,#0D0D0D);
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.95),inset 0 0 0 1px #000,0 0 0 2px #CEC7BB,0 0 0 3px rgba(70,58,46,.32),0 1px 0 3px rgba(255,255,255,.85);
+}
+.deck-row{display:flex;align-items:center;gap:12px;min-width:0}
+.flaps{display:flex;gap:3px;align-items:center;flex:none}
+.flap{
+  --w:30px;--h:40px;position:relative;display:inline-block;flex:none;
+  width:var(--w);height:var(--h);perspective:220px;border-radius:3px;
+  background:#1E1E1E;box-shadow:0 2px 3px rgba(0,0,0,.75),0 0 0 1px #050505;
+}
+.flap .h,.flap .leaf{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:linear-gradient(180deg,#2B2B2B,#212121)}
+.flap .bot,.flap .back{background:linear-gradient(180deg,#1A1A1A,#242424)}
+.flap .top,.flap .front{top:0;border-radius:3px 3px 0 0;transform-origin:50% 100%}
+.flap .bot,.flap .back{bottom:0;border-radius:0 0 3px 3px;transform-origin:50% 0}
+.flap .h>span,.flap .leaf>span{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center;font-family:var(--flapf);font-weight:600;font-size:25px;line-height:1;color:#F0EBE0}
+.flap .top>span,.flap .front>span{top:0}
+.flap .bot>span,.flap .back>span{bottom:0}
+.flap .leaf{visibility:hidden;z-index:2;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:#040404;z-index:3}
+.flap::before{content:"";position:absolute;left:-1px;right:-1px;top:50%;height:4px;margin-top:-2px;z-index:4;background:linear-gradient(90deg,#4A4A4A 0 2px,transparent 2px calc(100% - 2px),#4A4A4A calc(100% - 2px))}
+.flap.flipping .front{visibility:visible;animation:flapF var(--fd) ease-in both}
+.flap.flipping .back{visibility:visible;animation:flapB var(--fd) ease-out var(--fd) both}
+@keyframes flapF{from{transform:rotateX(0);filter:brightness(1)}to{transform:rotateX(-90deg);filter:brightness(.5)}}
+@keyframes flapB{from{transform:rotateX(90deg);filter:brightness(1.4)}to{transform:rotateX(0);filter:brightness(1)}}
+
+.deck-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.deck-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.deck-k{font:500 10.5px/1.2 var(--sans);color:#A8A298;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck-step{flex:none;font:600 10.5px/1 var(--mono);color:#8E897F;white-space:nowrap}
+.deck-title{font-family:var(--sans);font-weight:650;font-size:16px;line-height:1.25;letter-spacing:-.01em;color:#F5F1E8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Riveted Mechanical Panel Seam */
+.seam{flex:none;position:relative;height:2px;margin:9px -12px;background:linear-gradient(rgba(70,58,46,.24) 0 1px,rgba(255,255,255,.85) 1px 2px)}
+.seam::before,.seam::after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#C6BFB3,#E9E5DE);box-shadow:inset 0 1px 2px rgba(60,50,40,.45),0 1px 0 rgba(255,255,255,.8)}
+.seam::before{left:5px}.seam::after{right:5px}
+
+/* Iconic Braun Vernier Phase Drum (01 上课 · 02 测验 · 03 补漏) */
+.drum{flex:none}
+.drum-labels{position:relative;height:16px;margin:0 16px 5px}
+.drum-label{position:absolute;top:0;transform:translateX(-50%);font:600 10.5px/16px var(--mono);letter-spacing:.05em;color:var(--eng-2);white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.75);transition:color .3s}
+.drum-label:nth-child(1){left:16.667%}.drum-label:nth-child(2){left:50%}.drum-label:nth-child(3){left:83.333%}
+.drum-label.on{color:var(--ver)}
+.drum-body{position:relative;height:38px}
+.slot{position:absolute;left:0;right:0;top:0;height:24px;border-radius:12px;background:linear-gradient(#C9C2B6,#F1EDE6);box-shadow:inset 0 1px 1px rgba(60,50,40,.35),0 1px 0 rgba(255,255,255,.9)}
+.slot::before{content:"";position:absolute;left:8px;right:8px;top:8px;height:8px;border-radius:4px;background:#1A1918;box-shadow:inset 0 2px 2px #000,0 1px 0 rgba(255,255,255,.75)}
+.detents{position:absolute;left:16px;right:16px;top:0;height:24px}
+.detent{position:absolute;top:1px;width:7px;height:5px;margin-left:-3.5px;border-radius:0 0 4px 4px;background:linear-gradient(#958D80,#C4BDB1);box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.detent:nth-child(1){left:16.667%}.detent:nth-child(2){left:50%}.detent:nth-child(3){left:83.333%}
+.ruler{position:absolute;left:16px;right:16px;top:27px;height:10px;border-right:1px solid var(--eng-2);
+  background:
+    repeating-linear-gradient(90deg,rgba(58,54,49,.8) 0 1px,transparent 1px 100%) 0 0/calc(100% / 6) 10px repeat-x,
+    repeating-linear-gradient(90deg,rgba(58,54,49,.45) 0 1px,transparent 1px 100%) 0 0/calc(100% / 48) 5px repeat-x}
+.track{position:absolute;left:16px;right:16px;top:0;bottom:0;pointer-events:none}
+.runner{position:absolute;inset:0;transform:translateX(16.667%);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.carriage{position:absolute;left:0;top:12px;width:58px;height:22px;margin:-11px 0 0 -29px;border-radius:4px;
+  background:linear-gradient(180deg,#F06D45 0%,#D84B28 46%,#B6391B 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.22),inset 1px 0 0 rgba(255,255,255,.2),inset -1px 0 0 rgba(0,0,0,.16),0 2px 0 #8C2C14,0 4px 7px rgba(38,34,30,.36)}
+.carriage::before,.carriage::after{content:"";position:absolute;top:5px;bottom:6px;width:11px;background:repeating-linear-gradient(90deg,rgba(80,20,8,.35) 0 1px,rgba(255,255,255,.12) 1px 2px,transparent 2px 3px)}
+.carriage::before{left:6px}.carriage::after{right:6px}
+.carriage i{position:absolute;top:3px;bottom:4px;width:1px;background:var(--ivory)}
+.carriage i:first-child{left:calc(50% - 3px)}.carriage i:last-child{left:calc(50% + 2px)}
+.needle{position:absolute;left:-.5px;top:26px;width:1px;height:12px;background:var(--ver)}
+
+/* Unified Dual-Key Machined Bezel (Carbon Primary + Warm Aluminum Secondary in ONE cohesive housing!) */
+.ctrl{flex:none;display:flex;flex-direction:column;gap:6px}
+.key-bezel{
+  display:flex;align-items:stretch;gap:4px;
+  padding:4px 4px 7px;border-radius:9px;
+  background:linear-gradient(#C8C1B5,#E6E0D6);
+  box-shadow:inset 0 2px 3px rgba(55,45,35,.38),0 1px 0 rgba(255,255,255,.88);
+}
+.hwkey{
+  position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
+  height:38px;padding:0 16px;border:0;border-radius:6px;cursor:pointer;
+  background:linear-gradient(180deg,#3B3D42 0%,#27292D 45%,#1B1C1F 100%);
+  color:#EFEAE0;font:600 12.5px var(--sans);letter-spacing:.04em;white-space:nowrap;
+  box-shadow:0 0 0 1px #0B0B0C,0 3px 0 #0B0B0C,0 4px 6px rgba(32,26,20,.34),inset 0 1px 0 rgba(255,255,255,.14);
+  transition:transform .07s ease-out,box-shadow .07s ease-out;
+}
+.hwkey:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 1px #0B0B0C,0 1px 0 #0B0B0C,inset 0 2px 5px rgba(0,0,0,.45)}
+.hwkey:disabled{cursor:default;color:#9B958A;opacity:.85}
+.hwkey .pip{position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:#4A2017;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.hwkey .pip.on{background:var(--ver-hi)}
+.hwkey .pip.wait{background:#E8B46A}
+
+/* Matching Warm-Titanium Secondary Hardware Key (Same craft, quiet contrast) */
+.hwkey-sub{
+  position:relative;flex:none;min-width:74px;display:flex;align-items:center;justify-content:center;
+  height:38px;padding:0 13px;border:0;border-radius:6px;cursor:pointer;
+  background:linear-gradient(180deg,#DDD7CD 0%,#D1CABE 52%,#C5BEB1 100%);
+  color:#383530;font:600 11.5px var(--sans);letter-spacing:.02em;white-space:nowrap;
+  box-shadow:0 0 0 1px rgba(60,50,40,.34),0 3px 0 #9D968A,0 4px 5px rgba(32,26,20,.2),inset 0 1px 0 rgba(255,255,255,.68);
+  transition:transform .07s ease-out,box-shadow .07s ease-out,color .14s,background .14s;
+}
+.hwkey-sub:hover{background:linear-gradient(180deg,#E5E0D7 0%,#D8D2C6 52%,#CCC5B8 100%);color:#191816}
+.hwkey-sub:active{transform:translateY(2px);box-shadow:0 0 0 1px rgba(60,50,40,.38),0 1px 0 #9D968A,inset 0 2px 4px rgba(40,32,22,.18)}
+.hwkey-sub[hidden]{display:none}
+
+.ctx-hint{
+  font:10.5px/1.35 var(--sans);color:var(--eng-2);padding:0 2px;
+  display:flex;align-items:center;gap:5px;
+}
+.ctx-hint i{width:5px;height:5px;border-radius:50%;background:var(--emer);flex:none}
+.ctx-hint.fresh i{background:var(--ver)}
+
+/* ═════════════ PANEL WELL — SEAMLESS PAPER-ON-PAPER CARD CARRIAGE ═════════════ */
+.well{
+  flex:1;min-height:0;position:relative;border-radius:9px;overflow:hidden;
+  background:linear-gradient(180deg,#E2DCD2,#EEEAE3 36%);
+  box-shadow:inset 0 2px 5px rgba(60,50,40,.28),inset 0 0 0 1px rgba(60,50,40,.2),0 1px 0 rgba(255,255,255,.9);
+}
+.panel{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px 10px 10px;
+  background:linear-gradient(180deg,#E2DCD2,#EEEAE3 36%);
+  box-shadow:inset 0 2px 5px rgba(60,50,40,.18);
+  visibility:hidden;pointer-events:none;will-change:transform;
+  transform:translateX(100%);z-index:1;
+}
+.panel.on{visibility:visible;pointer-events:auto;transform:translateX(0);z-index:2}
+.panel.slide-anim{visibility:visible;transition:transform 320ms cubic-bezier(.22,1,.36,1)}
+.panel.from-r{box-shadow:-1px 0 0 rgba(60,50,40,.14),-4px 0 10px -4px rgba(60,50,40,.1),inset 0 2px 5px rgba(60,50,40,.18)}
+.panel.from-l{box-shadow:1px 0 0 rgba(60,50,40,.14),4px 0 10px -4px rgba(60,50,40,.1),inset 0 2px 5px rgba(60,50,40,.18)}
+.panel::-webkit-scrollbar,.dr-body::-webkit-scrollbar{width:5px}
+.panel::-webkit-scrollbar-thumb,.dr-body::-webkit-scrollbar-thumb{background:rgba(60,50,40,.24);border-radius:3px}
+
+/* ── PANEL 1: 进度 (Segmented 课·测·补 Indicator with Clean Emerald Green + Enlarged Active Selection) ── */
+.bays{display:flex;flex-direction:column}
+.bay{
+  position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto 46px;
+  align-items:center;gap:9px;width:100%;padding:9px 9px;border:0;border-radius:6px;
+  background:none;text-align:left;cursor:pointer;color:var(--eng);font:12px var(--sans);
+  transition:background-color .14s,transform .08s;
+}
+.bay+.bay::before{content:"";position:absolute;left:7px;right:7px;top:0;height:2px;background:linear-gradient(rgba(70,58,46,.17) 0 1px,rgba(255,255,255,.65) 1px 2px)}
+.bay:hover:not(.active){background:rgba(255,255,255,.45)}
+
+/* Enlarged, tactile elevated selection plaque — zero colored left vertical stripe! */
+.bay.active{
+  padding:10px 11px;margin:3px 0;border-radius:7px;
+  background:linear-gradient(180deg,#FDFBF7 0%,#F4F0E7 100%);
+  box-shadow:0 0 0 1px rgba(60,50,40,.2),0 3px 8px rgba(40,32,22,.1),inset 0 1px 0 #FFFFFF;
+}
+.bay.active::before,.bay.active+.bay::before{display:none}
+.bay-n{font:600 11px var(--mono);color:var(--eng-2)}
+.bay.active .bay-n{font-size:12px;color:var(--ver)}
+.bay.todo .bay-n,.bay.todo .bay-t{color:#6F6A62}
+.bay-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.bay.active .bay-t{font-size:13.5px;font-weight:650;color:#171614}
+.bay-s{text-align:right;font:600 11px var(--mono);font-variant-numeric:tabular-nums;color:var(--eng-2);white-space:nowrap}
+.bay.done .bay-s{color:var(--emer-dk)}
+.bay.active .bay-s{color:var(--ver);font-family:var(--sans);font-size:11.5px;font-weight:650}
+.bay.todo .bay-s{color:var(--eng-3);font-family:var(--sans);font-weight:400}
+
+/* Clean Segmented Stage Indicator (Restored Solid Emerald #299E62 / Vermilion #D84B28) */
+.leds{
+  justify-self:end;display:inline-flex;align-items:center;gap:3px;padding:3px 5px;border-radius:4px;
+  background:rgba(26,24,22,.1);box-shadow:inset 0 1px 1px rgba(0,0,0,.18);
+}
+.led{width:9px;height:5px;border-radius:1.5px;background:#C5BEB3;box-shadow:inset 0 1px 1px rgba(0,0,0,.22)}
+.bay.active .led{width:10px;height:5.5px}
+.led.done{background:var(--emer);box-shadow:none}
+.led.now{background:var(--ver);box-shadow:none}
+.led.later{background:#D49B38;box-shadow:none}
+
+/* ── PANEL 2: 漏洞 (Core Open Gap + Concise Closed Summary) ── */
+.sec-h{
+  display:flex;align-items:center;justify-content:space-between;
+  font:600 11px var(--sans);color:var(--eng-2);margin:2px 2px 7px;
+}
+.gap-card{
+  padding:11px 12px;border-radius:7px;background:linear-gradient(#F9F6F0,#EEEAE3);
+  box-shadow:0 0 0 1px rgba(60,50,40,.2),0 2px 0 rgba(60,50,40,.12);
+  display:flex;flex-direction:column;gap:7px;
+}
+.gap-top{display:flex;align-items:center;gap:8px}
+.gap-dot{position:relative;width:20px;height:7px;border-radius:4px;background:#1B1A19;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.8);overflow:hidden;flex:none}
+.gap-dot::after{content:"";position:absolute;inset:1.5px;border-radius:2.5px;background:linear-gradient(#FF9570,#D84B28)}
+.gap-card.closed .gap-dot::after,.gh-btn .gap-dot::after{background:linear-gradient(#8DFAB8,#2DB06A)}
+.gap-st{font:650 11px var(--sans);color:var(--ver)}
+.gap-src{margin-left:auto;font:10.5px var(--sans);color:var(--eng-3)}
+.gap-card h3{font:650 13.5px/1.35 var(--sans);color:#1B1A18}
+.gap-card p{font-size:12px;line-height:1.6;color:#3A3733}
+.ev{list-style:none;display:grid;gap:4px}
+.ev li{position:relative;padding-left:12px;font-size:11.5px;color:var(--eng-2);line-height:1.5}
+.ev li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:1.5px;background:var(--eng-3)}
+.gap-acts{display:flex;align-items:center;gap:8px;margin-top:2px}
+.btn-sub{
+  height:30px;padding:0 12px;border:1px solid rgba(60,50,40,.32);border-radius:5px;
+  background:linear-gradient(180deg,#FFFFFF,#EEEAE2);color:#1B1A18;
+  font:600 11.5px var(--sans);cursor:pointer;box-shadow:0 1px 0 #BDB5A9;
+  transition:transform .07s,background-color .14s;
+}
+.btn-sub:hover{background:#FFFFFF}
+.btn-sub:active{transform:translateY(1px)}
+.btn-sub:disabled{opacity:.5;cursor:default}
+
+.gap-hist{display:grid;gap:5px}
+.gh-wrap{border-radius:6px;border:1px solid rgba(60,50,40,.14);background:rgba(248,245,239,.65);overflow:hidden}
+.gh-btn{
+  display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;background:none;
+  cursor:pointer;text-align:left;font-size:12px;color:var(--eng);
+}
+.gh-btn:hover{background:rgba(255,255,255,.55)}
+.gh-btn .gap-dot{width:14px;height:5px}
+.gh-btn .gh-m{margin-left:auto;font:10.5px var(--mono);color:var(--eng-3)}
+.gh-body{
+  display:none;padding:0 10px 9px 23px;font-size:11.5px;line-height:1.6;color:var(--eng-2);
+  border-top:1px solid rgba(60,50,40,.08);
+}
+.gh-wrap.open .gh-body{display:block;padding-top:7px}
+
+/* ── PANEL 3: 档案 (Distilled 2-Tab: 文件 + 阶梯) ── */
+.arc-tabs{display:flex;gap:18px;margin:0 2px 10px;border-bottom:1px solid rgba(60,50,40,.14)}
+.arc-tab{
+  position:relative;border:0;padding:4px 0 8px;background:none;cursor:pointer;
+  font:500 12px var(--sans);color:var(--eng-3);white-space:nowrap;
+}
+.arc-tab:hover{color:var(--eng)}
+.arc-tab[aria-pressed="true"]{color:#161513;font-weight:650}
+.arc-tab[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ver)}
+
+.arc-list{display:flex;flex-direction:column;gap:5px}
+.arc-row{
+  display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;
+  width:100%;padding:8px 9px;border:0;border-radius:6px;
+  background:linear-gradient(#F8F5EF,#EEEAE3);box-shadow:0 0 0 1px rgba(60,50,40,.16),0 1px 0 rgba(60,50,40,.14);
+  cursor:pointer;text-align:left;color:var(--eng);
+  transition:background-color .14s,transform .07s;
+}
+.arc-row:hover{background:#FBF9F5}
+.arc-row:active{transform:translateY(1px)}
+.arc-badge{
+  text-align:center;font:600 9.5px/1.65 var(--mono);border-radius:3px;
+  background:#2A2825;color:#EFEAE0;padding:0 3px;
+}
+.arc-badge.vis{background:#435666;color:#F2F6F8}
+.arc-badge.doc{background:#525B55}
+.arc-t{min-width:0}
+.arc-t b{display:block;font:600 12px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arc-t span{display:block;font:10.5px/1.3 var(--sans);color:var(--eng-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.arc-r{font:500 11px var(--sans);color:var(--eng-3);white-space:nowrap}
+
+/* 5-Level Ladder directly inside 档案 -> 阶梯 tab */
+.ladder-list{display:flex;flex-direction:column;gap:7px}
+.lv-card{
+  padding:9px 11px;border-radius:6px;
+  background:linear-gradient(#F8F5EF,#EFEAE2);box-shadow:0 0 0 1px rgba(60,50,40,.14);
+  display:flex;flex-direction:column;gap:4px;
+}
+.lv-card.cur{
+  background:linear-gradient(#FDFBF7,#F4F0E7);
+  box-shadow:0 0 0 1px rgba(60,50,40,.22),0 3px 8px rgba(40,32,22,.08);
+}
+.lv-card-top{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:650;color:#1C1B19}
+.lv-st{font:500 10.5px var(--sans);color:var(--eng-3)}
+.lv-card.done .lv-st{color:var(--emer-dk)}
+.lv-card.cur .lv-st{color:var(--ver);font-weight:650}
+.lv-pass{font-size:11.5px;color:var(--eng-2);line-height:1.55}
+
+/* ═════════════ LIGHTWEIGHT IN-PLACE READING DRAWER (Notes / Files Only) ═════════════ */
+.drawer{
+  position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;
+  background:#F6F3ED;transform:translateY(100%);visibility:hidden;
+  transition:transform .34s cubic-bezier(.19,1,.22,1),visibility 0s linear .34s;
+}
+.drawer.open{transform:none;visibility:visible;transition-delay:0s}
+.dr-shutter{
+  flex:none;height:13px;display:flex;align-items:center;justify-content:center;
+  border-bottom:1px solid rgba(60,50,40,.1);background:linear-gradient(180deg,#ECE7DE,#F6F3ED);
+}
+.dr-shutter::after{content:"";width:32px;height:3px;border-radius:999px;background:rgba(60,50,40,.26)}
+.dr-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 14px 10px;border-bottom:1px solid rgba(60,50,40,.12)}
+.dr-head-l{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dr-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+.tid{font:600 10px/1.55 var(--mono);padding:0 6px;border-radius:3px;background:#2A2825;color:#EFEAE0;flex:none}
+.dr-title-b{font:650 14.5px/1.25 var(--sans);color:#1C1B19;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-meta-row{display:flex;align-items:center;gap:8px;font:500 11px var(--sans);color:var(--eng-2)}
+.dr-score{font:650 11px var(--mono);color:var(--emer-dk)}
+.dr-close{
+  flex:none;width:28px;height:28px;border:0;border-radius:6px;cursor:pointer;
+  display:grid;place-items:center;font:500 16px/1 var(--sans);color:var(--eng-2);background:transparent;
+  transition:background-color .14s,color .14s,transform .12s;
+}
+.dr-close:hover{background:rgba(60,50,40,.08);color:#161513}
+.dr-close:active{transform:scale(.92)}
+.dr-body{flex:1;min-height:0;overflow-y:auto;padding:13px 14px;font-size:12.5px;line-height:1.72;color:#2A2825}
+
+.md h5{margin:12px 0 6px;padding-top:10px;border-top:1px solid rgba(60,50,40,.12);font:600 11px var(--sans);color:var(--eng-2)}
+.md p{margin:0 0 6px;color:#3A3733}
+.md ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+.md li{position:relative;padding-left:14px;color:#262421}
+.md li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:1.5px;border-radius:1px;background:var(--ver)}
+.md code{font:500 11px var(--mono);background:rgba(60,50,40,.08);color:#1E1C19;border-radius:3px;padding:1px 5px}
+.md pre{font:11px/1.62 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#1A1918;color:#EAE5DB;padding:10px 12px;border-radius:6px}
+
+/* ═════════════ BOTTOM 3-KEY CNC CASSETTE PIANO-KEY BANK ═════════════ */
+.bank{flex:none;margin-top:9px}
+.ck-well{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;
+  padding:2px 2px 6px;border-radius:7px;
+  background:linear-gradient(180deg,#252320 0%,#302D29 60%,#3B3732 100%);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.68),inset 0 0 0 1px rgba(18,16,14,.8),0 1px 0 rgba(255,255,255,.88);
+}
+.mk{
+  position:relative;height:36px;min-width:0;border:0;border-radius:4px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:4px;padding-top:5px;
+  font:550 12.5px/1 var(--sans);letter-spacing:.04em;
+  background:linear-gradient(180deg,#FAF7F1 0%,#EFEAE1 58%,#E3DDD3 100%);
+  color:#34312D;
+  box-shadow:0 1px 0 #CFC8BC,0 2px 0 #BDB5A8,0 3px 0 #A8A093,0 4px 0 #91897D,0 5px 4px rgba(16,14,12,.45),inset 0 1px 0 #FFFFFF;
+  will-change:transform;
+  transition:transform 190ms cubic-bezier(.16,1,.3,1),box-shadow 170ms cubic-bezier(.16,1,.3,1),background 140ms ease,color 140ms ease;
+}
+.mk::before{
+  content:"";position:absolute;top:5px;left:50%;width:14px;height:2.5px;margin-left:-7px;border-radius:999px;
+  background:rgba(60,50,40,.18);box-shadow:inset 0 1px 1px rgba(0,0,0,.22);
+  transition:background-color 120ms ease 40ms,box-shadow 120ms ease 40ms;
+}
+.mk:hover:not([aria-selected="true"]){background:linear-gradient(180deg,#FFFFFF 0%,#F4F0E9 58%,#E8E2D8 100%);color:#191816}
+.mk:active:not([aria-selected="true"]){
+  transform:translateY(5px) scale(.985);transition-duration:55ms;transition-timing-function:cubic-bezier(.32,0,.67,0);
+  box-shadow:0 0 0 #8A8276,0 1px 2px rgba(16,14,12,.4),inset 0 2px 4px rgba(20,17,14,.28);
+}
+.mk[aria-selected="true"]{
+  transform:translateY(4px);
+  background:linear-gradient(180deg,#CFC9BE 0%,#DCD6CC 48%,#D4CEC3 100%);
+  color:#151412;font-weight:650;
+  box-shadow:0 0 0 #70695E,inset 0 3px 6px rgba(20,17,14,.36),inset 2px 0 3px rgba(20,17,14,.18),inset -2px 0 3px rgba(20,17,14,.18),inset 0 1px 0 rgba(20,17,14,.28);
+}
+.mk[aria-selected="true"]::before{background:var(--ver);box-shadow:inset 0 1px 0 rgba(255,255,255,.32)}
+.mk.latching{animation:keyLatch 230ms cubic-bezier(.22,1,.36,1) both}
+.mk.popping{animation:keyPop 260ms cubic-bezier(.16,1,.3,1) both}
+@keyframes keyLatch{0%{transform:translateY(0) scale(1)}38%{transform:translateY(5.6px) scale(.986)}100%{transform:translateY(4px) scale(1)}}
+@keyframes keyPop{0%{transform:translateY(4px)}48%{transform:translateY(-1.2px)}100%{transform:translateY(0)}}
+.mk .cnt{color:var(--ver);font-family:var(--mono);font-size:11px;font-weight:700}
+
+.toast{
+  position:absolute;left:50%;bottom:58px;transform:translate(-50%,8px);z-index:25;
+  padding:6px 12px;border-radius:6px;background:#1C1B19;color:#F6F3ED;font-size:11.5px;
+  opacity:0;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 20px rgba(0,0,0,.3);transition:opacity .18s,transform .22s cubic-bezier(.19,1,.22,1);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
+</style>
+</head>
+<body>
+<div class="window">
+  <header class="titlebar">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="tb-mid"><b>T3 Code</b> Node 后端 · 学习工作台</div>
+    <div class="tb-right">⌘K</div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT SIDEBAR -->
+    <aside class="side" aria-label="学习方向">
+      <button class="side-new" type="button" id="newThreadBtn">＋ 新建学习方向 <kbd>⌘N</kbd></button>
+      <div class="side-sec"><span>学习方向</span><em>2</em></div>
+      <a class="thr active" href="#" aria-current="page" onclick="return false">
+        <span class="thr-t">Node 后端</span>
+        <span class="thr-m"><span class="thr-dot live"></span><span id="thrMeta">第 2 级第 3 步 · 上课完成</span></span>
+      </a>
+      <a class="thr" href="#" id="rustThr" onclick="return false">
+        <span class="thr-t">Rust 所有权</span>
+        <span class="thr-m"><span class="thr-dot"></span>第 1 级第 4 步 · 2 天前</span>
+      </a>
+      <div class="side-fill"></div>
+      <div class="side-foot">
+        <span>⚙ 设置</span>
+        <button class="side-reset" id="resetBtn" type="button">↺ 重置演示</button>
+      </div>
+    </aside>
+
+    <!-- CENTER CHAT -->
+    <main class="chat" aria-label="学习对话">
+      <div class="chat-head">
+        <span class="ch-title">Node 后端 · 学习工作台</span>
+        <span class="ch-ctx" id="chatCtxPill">第 2 级 · 事务隔离级别</span>
+        <span class="ch-sp"></span>
+        <span class="ch-ic" title="代码变更">±</span>
+        <span class="ch-ic" title="终端">&gt;_</span>
+        <span class="ch-ic on" title="学习控制台">▣</span>
+      </div>
+
+      <div class="chat-scroll" id="chatScroll">
+        <div class="col" id="chatCol">
+          <div class="u-wrap">
+            <div class="u-msg">开始第 2 级第 3 步：事务隔离级别。讲完给我一张能切换对比的交互图。</div>
+            <div class="u-meta">11:41</div>
+          </div>
+
+          <div class="a-msg">
+            <div class="tool">
+              <button class="tool-head" type="button" aria-expanded="false">
+                <span class="tool-car">▸</span>
+                <span>已载入第 2 级第 3 步教学计划（事务隔离级别）</span>
+                <span class="tool-ok">已就绪</span>
+              </button>
+              <div class="tool-body">
+                <ol class="sop">
+                  <li>用一句话说清隔离级别解决的并发问题</li>
+                  <li>给出双事务并发的最小可运行例子</li>
+                  <li>生成可切换隔离级别的 MVCC 交互对比图</li>
+                  <li>点出常见误解：RR 并不等于串行化（写偏斜）</li>
+                  <li>收尾并把本课笔记自动写入本地档案</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="render" id="mvcc" data-iso="rc">
+              <div class="render-head">
+                <b>交互图 · 同一行数据的两次读取</b>
+                <div class="seg" role="group" aria-label="切换隔离级别">
+                  <button type="button" data-iso="rc" aria-pressed="true">Read Committed</button>
+                  <button type="button" data-iso="rr" aria-pressed="false">Repeatable Read</button>
+                </div>
+              </div>
+              <div class="render-body">
+                <div class="mv-grid">
+                  <span></span><span class="mv-h">T1</span><span class="mv-h">T2</span>
+                  <span class="mv-t">t1</span><span class="mv-c">BEGIN</span><span class="mv-c e"></span>
+                  <span class="mv-t">t2</span><span class="mv-c">SELECT bal → <b>100</b></span><span class="mv-c e"></span>
+                  <span class="mv-t">t3</span><span class="mv-c e"></span><span class="mv-c">UPDATE bal = 80</span>
+                  <span class="mv-t">t4</span><span class="mv-c e"></span><span class="mv-c">COMMIT</span>
+                  <span class="mv-t">t5</span><span class="mv-c hit">SELECT bal → <b class="rc-only">80</b><b class="rr-only">100</b></span><span class="mv-c e"></span>
+                </div>
+                <p class="mv-note"><span class="rc-only">Read Committed：每条语句取最新已提交快照，t5 看到 T2 提交后的 80（不可重复读）。</span><span class="rr-only">Repeatable Read：首条查询固定快照，t5 仍看到 100，但仍可能发生写偏斜。</span></p>
+              </div>
+            </div>
+
+            <div class="a-text">
+              <p>隔离级别回答的是一个核心问题：<b>并发事务能看到彼此多少中间状态</b>。PostgreSQL 用 MVCC 实现：每行有多个版本，事务按快照挑选可见的那一版。</p>
+              <p>常见误解：<b>Repeatable Read 并不等于串行化</b>。两个事务读同一快照、各自修改不同的行，两边都能提交——这就是<b>写偏斜（Write Skew）</b>：</p>
+<pre class="code"><span class="kw">BEGIN ISOLATION LEVEL REPEATABLE READ</span>;
+<span class="kw">SELECT</span> count(*) <span class="kw">FROM</span> on_call <span class="kw">WHERE</span> shift = <span class="st">'night'</span>;
+<span class="cm">-- T1 和 T2 都读到 2，随后各自修改不同医生的行</span>
+<span class="kw">UPDATE</span> on_call <span class="kw">SET</span> status = <span class="st">'off'</span> <span class="kw">WHERE</span> doctor = <span class="st">'ada'</span>;
+<span class="kw">COMMIT</span>;</pre>
+              <p class="muted">本课已讲完，笔记与交互图已自动存档。准备好后可在右侧点击「开始测验」，或先「稍后测」。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="comp-box">
+          <textarea id="compTa" placeholder="继续追问或作答…（Enter 发送，Shift+Enter 换行）"></textarea>
+          <div class="comp-row">
+            <span class="comp-chip">Claude · High</span>
+            <span class="comp-sp"></span>
+            <button class="send" id="compSend" type="button" aria-label="发送">↑</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: BRAUN MECHANICAL STUDY CONSOLE (DISTILLED CORE) -->
+    <aside class="console" aria-label="学习控制台">
+      <div class="addr">
+        <span class="addr-win">localhost:4190/d/node-backend</span>
+      </div>
+
+      <!-- Single Unambiguous Top Split-Flap Deck -->
+      <section class="deck-wrap" aria-label="当前课次">
+        <i class="screw s-tl"></i><i class="screw s-tr"></i><i class="screw s-bl"></i><i class="screw s-br"></i>
+        <div class="deck">
+          <div class="deck-row">
+            <div class="flaps" id="flapCode" aria-label="第 3 步"></div>
+            <div class="deck-info">
+              <div class="deck-eyebrow">
+                <span class="deck-k">第 2/5 级 · 数据库与事务</span>
+                <span class="deck-step" id="lessonStepMeta">3/7 步</span>
+              </div>
+              <div class="deck-title" id="lessonTitle">事务隔离级别</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="seam"></div>
+
+      <!-- Classic Braun Vernier Phase Drum -->
+      <section class="drum" id="phaseDrum" aria-label="本步阶段指示">
+        <div class="drum-labels" id="drumLabels">
+          <span class="drum-label on" data-st="0">01 上课</span>
+          <span class="drum-label" data-st="1">02 测验</span>
+          <span class="drum-label" data-st="2">03 补漏</span>
+        </div>
+        <div class="drum-body">
+          <div class="slot"></div>
+          <div class="detents"><span class="detent"></span><span class="detent"></span><span class="detent"></span></div>
+          <div class="ruler"></div>
+          <div class="track">
+            <div class="runner" id="drumRunner">
+              <div class="carriage"><i></i><i></i></div>
+              <div class="needle"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="seam"></div>
+
+      <!-- Unified Dual-Key Machined Bezel + Context Hint -->
+      <section class="ctrl">
+        <div class="key-bezel">
+          <button class="hwkey" id="mainKey" type="button">
+            <span id="mainKeyL">开始测验</span>
+            <i class="pip on" id="mainPip"></i>
+          </button>
+          <button class="hwkey-sub" id="secKey" type="button">稍后测</button>
+        </div>
+        <div class="ctx-hint" id="ctxHint"><i></i><span id="ctxHintTxt">延续当前课堂对话出题，保留刚才的讨论</span></div>
+      </section>
+
+      <div class="seam"></div>
+
+      <!-- Seamless Paper-on-Paper 3-Card Carriage -->
+      <div class="well" id="well">
+        <!-- CARD 1: 进度 -->
+        <section class="panel on" id="pRun" role="tabpanel" aria-label="进度">
+          <div class="bays" id="bays"></div>
+        </section>
+
+        <!-- CARD 2: 漏洞 -->
+        <section class="panel" id="pGap" role="tabpanel" aria-label="漏洞">
+          <div class="sec-h"><span>本级待补</span><span id="gapCountTxt">1 项</span></div>
+          <div id="gapBox"></div>
+
+          <div class="sec-h" style="margin-top:14px"><span>已闭合</span><span id="closedCountTxt">2 项</span></div>
+          <div class="gap-hist" id="closedList"></div>
+        </section>
+
+        <!-- CARD 3: 档案 (Distilled 2-Tab: 文件 + 阶梯) -->
+        <section class="panel" id="pArc" role="tabpanel" aria-label="档案">
+          <div class="arc-tabs" role="tablist" aria-label="档案分类">
+            <button class="arc-tab" type="button" data-cat="files" aria-pressed="true">文件</button>
+            <button class="arc-tab" type="button" data-cat="ladder" aria-pressed="false">阶梯</button>
+          </div>
+          <div id="arcBody"></div>
+        </section>
+
+        <!-- Lightweight Reading Drawer (Notes & Files Only) -->
+        <div class="drawer" id="drawer" role="dialog" aria-modal="false" aria-hidden="true">
+          <div class="dr-shutter" aria-hidden="true"></div>
+          <div class="dr-head">
+            <div class="dr-head-l">
+              <div class="dr-title-row">
+                <span class="tid" id="drId">2-02</span>
+                <b class="dr-title-b" id="drTitle">索引与查询计划</b>
+              </div>
+              <div class="dr-meta-row"><span id="drMeta">第 2 级 · 笔记</span><span class="dr-score" id="drScore">42/50</span></div>
+            </div>
+            <button class="dr-close" id="drClose" type="button" aria-label="关闭">×</button>
+          </div>
+          <div class="dr-body md" id="drBody"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM 3-KEY CNC CASSETTE PIANO-KEY BANK -->
+      <nav class="bank" role="tablist" aria-label="控制台切换">
+        <div class="ck-well">
+          <button class="mk" type="button" role="tab" data-mode="run" aria-controls="pRun" aria-selected="true">进度</button>
+          <button class="mk" type="button" role="tab" data-mode="gap" aria-controls="pGap" aria-selected="false">漏洞<span class="cnt" id="gapCnt">1</span></button>
+          <button class="mk" type="button" role="tab" data-mode="arc" aria-controls="pArc" aria-selected="false">档案</button>
+        </div>
+      </nav>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const reflow = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  const FLIP = mq && mq.matches ? 0 : 90;
+  document.documentElement.style.setProperty('--fd', FLIP + 'ms');
+
+  /* ═════════════ DISTILLED CORE DATA ═════════════ */
+  const LADDER = [
+    { lv: 1, title: '能跑的 API', st: 'done', pass: '已完成：REST 接口 + 幂等键过关项目（92/100）' },
+    { lv: 2, title: '数据库与事务', st: 'cur', pass: '过关标准：完成全部 4 课、速查表、转账对账项目与综合测验' },
+    { lv: 3, title: '并发、缓存与队列', st: 'todo', pass: '过关标准：高并发限流与异步任务过关项目 + 综合测验' },
+    { lv: 4, title: '可观测性与线上排障', st: 'todo', pass: '过关标准：链路追踪与故障注入演练验收' },
+    { lv: 5, title: '系统架构与权衡', st: 'todo', pass: '过关标准：完整业务域设计评审答辩' },
+  ];
+
+  const NOTES = {
+    '2-01': {
+      id: '2-01', title: '关系建模与外键', meta: '第 2 级 · 笔记', score: '46/50',
+      body: '<ul><li>先画实体与基数，再决定表；多对多一定有连接表</li><li>外键加 <code>ON DELETE RESTRICT</code>，账务和审计记录避免 <code>CASCADE</code></li><li>状态字段用约束枚举或查表，别用魔法数字</li></ul><h5>已闭合漏洞</h5><p>外键 ON DELETE 语义取舍</p>',
+    },
+    '2-02': {
+      id: '2-02', title: '索引与查询计划', meta: '第 2 级 · 笔记', score: '42/50',
+      body: '<ul><li>B-Tree 适合等值 + 范围；<code>LIKE \'abc%\'</code> 能用，<code>\'%abc\'</code> 不行</li><li>看 <code>EXPLAIN ANALYZE</code> 的估算 rows 与实际 rows 差多少</li><li>覆盖索引：<code>INCLUDE</code> 列避免回表</li></ul><h5>已闭合漏洞</h5><p>N+1 查询改用 JOIN 或批量 <code>ANY($1)</code> 预加载</p>',
+    },
+    '2-03': {
+      id: '2-03', title: '事务隔离级别', meta: '第 2 级 · 本课笔记', score: '进行中',
+      body: '<ul><li>Read Committed：每条语句拿最新已提交快照</li><li>Repeatable Read：首条查询固定快照，可防不可重复读</li><li><b>Write Skew（写偏斜）</b>：双事务读同一快照并修改不相交行，RR 拦不住，需 <code>SERIALIZABLE</code> 或 <code>FOR UPDATE</code></li></ul>',
+    },
+  };
+
+  const FILES = [
+    { id: 'mvcc', badge: '演示', bcls: 'vis', title: 'mvcc-flow.html · 隔离级别交互对比图', sub: '2-03 课堂生成 · 可切换 RC / RR', right: '查看',
+      body: '<p>该交互演示已在左侧对话中渲染，可切换 <b>Read Committed</b> 与 <b>Repeatable Read</b> 对比 t5 读到的余额变化。</p><h5>本地路径</h5><p><code>visuals/mvcc-flow.html</code></p>' },
+    { id: 'cheat', badge: '速查', bcls: 'doc', title: 'cheatsheet.md · 第 1 级速查表', sub: 'REST 状态码、幂等键与错误处理', right: '查看',
+      body: '<ul><li><code>201 Created</code> + <code>Location</code>：创建资源</li><li><code>409 Conflict</code>：幂等键冲突或状态机非法流转</li><li><code>Idempotency-Key</code>：写接口必须按用户 + 键名做唯一约束</li></ul>' },
+    { id: 'lab', badge: '实验', bcls: '', title: 'labs/2-03-write-skew.sql', sub: '双事务并发复现 Write Skew 写偏斜脚本', right: '查看',
+      body: '<pre>-- T1 &amp; T2 同时开启 REPEATABLE READ\nSELECT count(*) FROM on_call WHERE shift = \'night\';\n-- 两边都看到 2，各自改不同医生，均能 COMMIT\n-- 修复：SELECT ... FOR UPDATE 或 SERIALIZABLE</pre>' },
+    { id: 'n202', badge: '笔记', bcls: 'doc', title: 'notes/2-02-indexes.md', sub: '索引与查询计划 · B-Tree 与 EXPLAIN ANALYZE', right: '查看',
+      body: NOTES['2-02'].body },
+    { id: 'n201', badge: '笔记', bcls: 'doc', title: 'notes/2-01-modeling.md', sub: '关系建模与外键 · ON DELETE RESTRICT', right: '查看',
+      body: NOTES['2-01'].body },
+  ];
+
+  const INITIAL_STEPS = () => [
+    { n: 1, id: '2-01', title: '关系建模与外键', st: 'done', leds: ['done','done','done'], score: '46/50', outline: '实体关系拆分、外键约束与 ON DELETE 策略' },
+    { n: 2, id: '2-02', title: '索引与查询计划', st: 'done', leds: ['done','done','done'], score: '42/50', outline: 'B-Tree 索引设计、覆盖索引与 EXPLAIN ANALYZE' },
+    { n: 3, id: '2-03', title: '事务隔离级别', st: 'active', leds: ['done','now','todo'], score: '待测验', outline: 'MVCC 快照机制、RC/RR 对比与 Write Skew 写偏斜' },
+    { n: 4, id: '2-04', title: '锁与死锁排查', st: 'todo', leds: ['todo','todo','todo'], score: '未开始', outline: '行锁、间隙锁、死锁环路检测与加锁顺序规范' },
+    { n: 5, id: '2-05', title: '整理第 2 级速查表', st: 'todo', leds: ['todo'], score: '未开始', outline: '沉淀本级数据库建模、索引与事务避坑速查卡' },
+    { n: 6, id: '2-06', title: '过关项目：转账与对账', st: 'todo', leds: ['todo'], score: '未开始', outline: '独立实现防并发超扣与幂等重试的转账对账接口' },
+    { n: 7, id: '2-07', title: '综合测验与升到第 3 级', st: 'todo', leds: ['todo'], score: '未开始', outline: '覆盖本级全部 4 课的综合场景题，通过后升入第 3 级' },
+  ];
+
+  let STEPS = INITIAL_STEPS();
+  const state = {
+    curStepIdx: 2,
+    mode: 'run',
+    quiz: 'idle',    // idle | deferred | asking | done
+    feynman: 'idle', // idle | waiting | done
+    arcTab: 'files', // files | ladder
+    gaps: [
+      { id: 'g1', title: '写偏斜（Write Skew）为何绕过行级 MVCC', src: '来源：2-03 课堂讨论', open: true,
+        desc: '课堂上口述「Repeatable Read 就等于串行化」，未能解释两事务修改不相交行时为什么不会触发写写冲突。',
+        ev: ['课堂口述：「RR 就等于串行化」', '实验 on_call：双事务均提交成功，未定位根因'],
+        note: '两个事务基于同一快照各自验证前提，但修改的是不相交的不同行，行锁与快照隔离均无法发现前提已失效；需改用 SERIALIZABLE 或 SELECT ... FOR UPDATE。' },
+      { id: 'g2', title: 'N+1 查询与关联预加载', src: '2-02 · 11月28日已闭合', open: false,
+        note: '循环中按外键逐条查询会导致大量往返延迟；改为单条 JOIN 或先收集 ID 列表后用 WHERE id = ANY($1) 批量预加载。' },
+      { id: 'g3', title: '外键 ON DELETE 语义取舍', src: '2-01 · 11月26日已闭合', open: false,
+        note: '账务/订单等审计表必须使用 ON DELETE RESTRICT（或软删除），绝不能对核心主表使用 CASCADE 级联删掉历史流水。' },
+    ],
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* ═════════════ CLASSIC CHARCOAL SPLIT-FLAP ═════════════ */
+  function makeFlap(ch) {
+    const el = document.createElement('span');
+    el.className = 'flap';
+    el.dataset.ch = ch;
+    el.innerHTML = ['h top','h bot','leaf front','leaf back'].map((k) => `<span class="${k}"><span>${esc(ch)}</span></span>`).join('');
+    return el;
+  }
+  function flipTo(el, next) {
+    return new Promise((resolve) => {
+      const cur = el.dataset.ch;
+      if (cur === next) { resolve(); return; }
+      const p = el.children;
+      const set = (i, t) => { p[i].firstElementChild.textContent = t; };
+      if (!FLIP) { for (let i = 0; i < 4; i++) set(i, next); el.dataset.ch = next; resolve(); return; }
+      set(0, next); set(1, cur); set(2, cur); set(3, next);
+      reflow(el, 'flipping');
+      setTimeout(() => { set(1, next); set(2, next); el.classList.remove('flipping'); el.dataset.ch = next; resolve(); }, FLIP * 2 + 20);
+    });
+  }
+  function initFlaps() {
+    const box = $('#flapCode');
+    box.innerHTML = '';
+    pad(STEPS[state.curStepIdx].n).split('').forEach((ch) => box.appendChild(makeFlap(ch)));
+  }
+  async function setStepFlap(stepNum) {
+    const box = $('#flapCode');
+    box.setAttribute('aria-label', `第 ${stepNum} 步`);
+    const digits = pad(stepNum).split('');
+    const els = $$('.flap', box);
+    for (let i = 0; i < digits.length; i++) {
+      if (els[i]) await flipTo(els[i], digits[i]);
+    }
+  }
+
+  /* ═════════════ CHAT HELPERS ═════════════ */
+  const scrollDown = () => { const s = $('#chatScroll'); s.scrollTop = s.scrollHeight; };
+  function addUser(text) {
+    const el = document.createElement('div');
+    el.className = 'u-wrap';
+    el.innerHTML = `<div class="u-msg">${esc(text)}</div><div class="u-meta">${now()}</div>`;
+    $('#chatCol').appendChild(el); scrollDown();
+  }
+  function addAI(html) {
+    const el = document.createElement('div');
+    el.className = 'a-msg';
+    el.innerHTML = html;
+    $('#chatCol').appendChild(el); scrollDown();
+    return el;
+  }
+  function addClearBanner(title, sub) {
+    const el = document.createElement('div');
+    el.className = 'clear-box';
+    el.innerHTML = `<div class="clear"><span class="clear-l">独立上下文 · <b>${esc(title)}</b></span></div><div class="clear-s">${esc(sub)}</div>`;
+    $('#chatCol').appendChild(el); scrollDown();
+  }
+
+  const hasOpenGap = () => state.gaps.some((g) => g.open);
+
+  /* ═════════════ TOP CONSOLE STATE MACHINE ═════════════ */
+  function renderTopState() {
+    const cur = STEPS[state.curStepIdx];
+    $('#lessonTitle').textContent = cur.title;
+    $('#lessonStepMeta').textContent = `${cur.n}/${STEPS.length} 步`;
+    $('#chatCtxPill').textContent = `第 2 级 · ${cur.title}`;
+
+    // Vernier Phase Drum position (01 上课 / 02 测验 / 03 补漏)
+    const pos = ['16.667%', '50%', '83.333%'];
+    let stageIdx = 0;
+    if (state.curStepIdx > 2) {
+      stageIdx = 0;
+    } else if (state.feynman === 'waiting' || state.quiz === 'done') {
+      stageIdx = 2;
+    } else if (state.quiz === 'asking') {
+      stageIdx = 1;
+    } else {
+      stageIdx = 0;
+    }
+    $('#drumRunner').style.transform = `translateX(${pos[stageIdx]})`;
+    $$('#drumLabels .drum-label').forEach((el, i) => el.classList.toggle('on', i === stageIdx));
+
+    // Sidebar status
+    const phaseName = state.curStepIdx > 2 ? '上课中' : state.quiz === 'asking' ? '测验中' : state.feynman === 'waiting' ? '费曼补漏中' : state.quiz === 'done' && hasOpenGap() ? '待补漏' : '上课完成';
+    $('#thrMeta').textContent = `第 2 级第 ${cur.n} 步 · ${phaseName}`;
+
+    // Unified dual hardware keys + honest 1-line context hint
+    const ml = $('#mainKeyL'), mp = $('#mainPip'), sk = $('#secKey');
+    const hint = $('#ctxHint'), ht = $('#ctxHintTxt');
+    mp.className = 'pip on';
+    sk.hidden = true;
+    hint.classList.remove('fresh');
+
+    if (state.curStepIdx > 2) {
+      ml.textContent = '继续当前新课';
+      ht.textContent = '已在独立上下文中开启第 4 步，随时输入提问';
+      return;
+    }
+
+    if (state.quiz === 'asking') {
+      ml.textContent = '等待左侧作答（定位对话）';
+      mp.className = 'pip wait';
+      sk.hidden = false; sk.textContent = '暂存';
+      ht.textContent = '测验进行中 · 在左侧选择答案后提交即可';
+    } else if (state.feynman === 'waiting') {
+      ml.textContent = '等待左侧讲解（定位对话）';
+      mp.className = 'pip wait';
+      sk.hidden = false; sk.textContent = '先下一步';
+      hint.classList.add('fresh');
+      ht.textContent = '已在独立上下文中开启费曼补漏，点击左侧快捷项或打字回复';
+    } else if (state.quiz === 'idle' || state.quiz === 'deferred') {
+      ml.textContent = state.quiz === 'deferred' ? '补做本课测验' : '开始测验';
+      sk.hidden = false;
+      sk.textContent = state.quiz === 'deferred' ? '进入第 4 步' : '稍后测';
+      ht.textContent = '延续当前课堂对话直接出题，保留刚才的讨论';
+    } else if (state.quiz === 'done' && hasOpenGap()) {
+      ml.textContent = '发起费曼补漏';
+      sk.hidden = false; sk.textContent = '先下一步';
+      hint.classList.add('fresh');
+      ht.textContent = '将在独立上下文中针对写偏斜补漏，本课笔记已自动保存';
+    } else {
+      ml.textContent = '开始第 4 步：锁与死锁排查';
+      hint.classList.add('fresh');
+      ht.textContent = '本步已闭环 · 将在干净上下文开启第 4 步（翻牌跳至 04）';
+    }
+  }
+
+  /* ═════════════ PANEL 1: 进度 (Segmented Stage Indicator + Enlarged Active Row) ═════════════ */
+  function renderBays() {
+    $('#bays').innerHTML = STEPS.map((s, idx) => `
+      <button class="bay ${s.st}" type="button" data-step-idx="${idx}">
+        <span class="bay-n">${s.n}.</span>
+        <span class="bay-t">${esc(s.title)}</span>
+        <span class="leds" aria-label="课测补进度">${s.leds.map((l) => `<i class="led ${l}"></i>`).join('')}</span>
+        <span class="bay-s">${esc(s.score)}</span>
+      </button>`).join('');
+  }
+
+  $('#bays').addEventListener('click', (e) => {
+    const b = e.target.closest('.bay');
+    if (!b) return;
+    const s = STEPS[Number(b.dataset.stepIdx)];
+    if (NOTES[s.id]) {
+      const n = NOTES[s.id];
+      openDrawer(n.id, n.title, n.meta, s.score, n.body);
+    } else {
+      openDrawer(s.id, s.title, `第 2 级 · 第 ${s.n}/${STEPS.length} 步`, s.score, `<p><b>本步目标</b></p><p>${esc(s.outline)}</p>`);
+    }
+  });
+
+  /* ═════════════ PANEL 2: 漏洞 ═════════════ */
+  function renderGaps() {
+    const opens = state.gaps.filter((g) => g.open);
+    const closed = state.gaps.filter((g) => !g.open);
+    $('#gapCnt').textContent = opens.length ? String(opens.length) : '';
+    $('#gapCountTxt').textContent = `${opens.length} 项`;
+    $('#closedCountTxt').textContent = `${closed.length} 项`;
+
+    $('#gapBox').innerHTML = opens.length ? opens.map((g) => `
+      <article class="gap-card">
+        <div class="gap-top">
+          <span class="gap-dot"></span>
+          <span class="gap-st">${state.feynman === 'waiting' ? '补漏进行中' : '待补'}</span>
+          <span class="gap-src">${esc(g.src)}</span>
+        </div>
+        <h3>${esc(g.title)}</h3>
+        <p>${esc(g.desc)}</p>
+        <ul class="ev">${g.ev.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <div class="gap-acts">
+          <button class="btn-sub" type="button" data-gap-fix="${g.id}" ${state.feynman === 'waiting' ? 'disabled' : ''}>${state.feynman === 'waiting' ? '请在左侧作答' : '发起费曼补漏'}</button>
+        </div>
+      </article>`).join('') : '<div style="padding:14px 6px;font-size:12px;color:var(--eng-2);text-align:center">本级暂无待补漏洞</div>';
+
+    $('#closedList').innerHTML = closed.map((g) => `
+      <div class="gh-wrap">
+        <button class="gh-btn" type="button" aria-expanded="false">
+          <span class="gap-dot"></span>
+          <span>${esc(g.title)}</span>
+          <span class="gh-m">展开 ▾</span>
+        </button>
+        <div class="gh-body">
+          <p>${esc(g.note)}</p>
+        </div>
+      </div>`).join('');
+  }
+
+  $('#pGap').addEventListener('click', (e) => {
+    const fix = e.target.closest('[data-gap-fix]');
+    if (fix) { startFeynman(); return; }
+    const gh = e.target.closest('.gh-btn');
+    if (gh) {
+      const open = gh.parentElement.classList.toggle('open');
+      gh.setAttribute('aria-expanded', String(open));
+      const m = gh.querySelector('.gh-m');
+      if (m) m.textContent = open ? '收起 ▴' : '展开 ▾';
+    }
+  });
+
+  /* ═════════════ PANEL 3: 档案 (文件 + 阶梯) ═════════════ */
+  function renderArchive() {
+    const box = $('#arcBody');
+    if (state.arcTab === 'ladder') {
+      box.innerHTML = `<div class="ladder-list">${LADDER.map((lv) => `
+        <div class="lv-card ${lv.st}">
+          <div class="lv-card-top">
+            <span>第 ${lv.lv} 级 · ${esc(lv.title)}</span>
+            <span class="lv-st">${lv.st === 'done' ? '已过关 ✓' : lv.st === 'cur' ? '当前所在' : '待解锁'}</span>
+          </div>
+          <div class="lv-pass">${esc(lv.pass)}</div>
+        </div>`).join('')}</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="arc-list">${FILES.map((f) => `
+      <button class="arc-row" type="button" data-file-id="${f.id}">
+        <span class="arc-badge ${f.bcls}">${esc(f.badge)}</span>
+        <span class="arc-t"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span></span>
+        <span class="arc-r">${esc(f.right)}</span>
+      </button>`).join('')}</div>`;
+  }
+
+  $$('.arc-tab').forEach((t) => t.addEventListener('click', () => {
+    state.arcTab = t.dataset.cat;
+    $$('.arc-tab').forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
+    renderArchive();
+  }));
+  $('#arcBody').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-file-id]');
+    if (!r) return;
+    const f = FILES.find((x) => x.id === r.dataset.fileId);
+    if (f) openDrawer(f.badge, f.title, f.sub, '', f.body);
+  });
+
+  /* ═════════════ LIGHTWEIGHT READING DRAWER ═════════════ */
+  function openDrawer(id, title, meta, score, html) {
+    $('#drId').textContent = id;
+    $('#drTitle').textContent = title;
+    $('#drMeta').textContent = meta;
+    $('#drScore').textContent = score || '';
+    $('#drBody').innerHTML = html;
+    $('#drBody').scrollTop = 0;
+    const d = $('#drawer');
+    d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  }
+  function closeDrawer() {
+    const d = $('#drawer');
+    d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+  }
+  $('#drClose').addEventListener('click', closeDrawer);
+
+  /* ═════════════ LEARNING FLOWS (Quiz / Defer / Feynman / Step 4) ═════════════ */
+  function startQuiz() {
+    state.quiz = 'asking';
+    STEPS[2].leds[1] = 'now'; STEPS[2].score = '测验中';
+    renderBays(); renderTopState();
+    addUser('开始第 2 级第 3 步「事务隔离级别」课后测验。');
+    const card = addAI(`
+      <div class="ask" id="quizCard">
+        <div class="ask-head"><span>课后测验 · 第 1/1 题</span><span>按题计分</span></div>
+        <div class="ask-q">在 PostgreSQL 的 Repeatable Read 下，两名医生各自查询「值班人数 ≥ 2」后再分别把自己改为休假，结果值班人数变成 0。原因是什么？</div>
+        <div class="ask-opts">
+          <label class="opt"><input type="radio" name="q1" value="0"><span class="opt-k">A</span><span>发生了脏读，读到了未提交的修改</span></label>
+          <label class="opt"><input type="radio" name="q1" value="1"><span class="opt-k">B</span><span>写偏斜（Write Skew）：两事务读同一快照、修改了不相交的不同行</span></label>
+          <label class="opt"><input type="radio" name="q1" value="2"><span class="opt-k">C</span><span>行级锁失效导致后提交覆盖了同一行</span></label>
+        </div>
+        <div class="ask-foot"><span id="qHint">选择一项后提交</span><button class="btn-p" id="qSub" type="button" disabled>提交答案</button></div>
+      </div>`);
+    let picked = -1;
+    $$('.opt', card).forEach((o, i) => o.addEventListener('click', () => {
+      if (card.querySelector('.ask').classList.contains('done')) return;
+      picked = i;
+      $$('.opt', card).forEach((x, j) => x.classList.toggle('sel', j === i));
+      $('#qSub', card).disabled = false;
+    }));
+    $('#qSub', card).addEventListener('click', () => {
+      if (picked < 0) return;
+      const ask = $('.ask', card); ask.classList.add('done');
+      $('#qSub', card).disabled = true;
+      $('#qSub', card).textContent = '已判分';
+      $('#qHint', card).textContent = picked === 1 ? '已提交 · 48/50' : '已提交 · 38/50';
+      $$('.opt', card)[1].classList.add('right');
+      if (picked !== 1) $$('.opt', card)[picked].classList.add('wrong');
+      state.quiz = 'done';
+      STEPS[2].leds[1] = 'done';
+      STEPS[2].leds[2] = hasOpenGap() ? 'now' : 'done';
+      STEPS[2].score = picked === 1 ? '48/50' : '38/50';
+      state.gaps[0].src = '来源：2-03 课堂 + 测验';
+      state.gaps[0].ev.push(picked === 1 ? '测验 Q1：识别正确，建议用费曼复述巩固根因' : '测验 Q1：未能选出 Write Skew');
+      addAI(`<div class="a-text"><p>${picked === 1 ? '<b>回答精准（48/50）</b>。' : '<b>正确答案是 B（38/50）</b>。'}写偏斜的核心是「读前提交叉、写行不相交」。接下来可以在右侧点击「发起费曼补漏」，或选择「先下一步」。</p></div>`);
+      renderBays(); renderGaps(); renderTopState();
+      toast('测验已记录');
+    });
+  }
+
+  function startFeynman() {
+    if (!hasOpenGap()) return;
+    if (state.quiz === 'idle') { state.quiz = 'deferred'; STEPS[2].leds[1] = 'later'; }
+    state.feynman = 'waiting';
+    STEPS[2].leds[2] = 'now'; STEPS[2].score = '补漏中';
+    renderBays(); renderGaps(); renderTopState();
+
+    addClearBanner('费曼补漏 · Write Skew', '已自动带入本课漏洞笔记 · 主线课进度已保存');
+    addUser('针对漏洞「写偏斜（Write Skew）」发起费曼补漏，我用自己的话讲一遍。');
+    const ai = addAI(`
+      <div class="a-text"><p>请你用自己的话讲清楚：<b>为什么两个 Repeatable Read 事务各自改不同医生的状态，PostgreSQL 不会拦住它们？</b></p></div>
+      <div class="chips" id="feyChips">
+        <button class="chip" type="button">因为两事务基于同一快照各自验证前提，但写的是不相交的行，行锁和 MVCC 写写冲突检测都拦不住</button>
+        <button class="chip" type="button">有点模糊，先给我一个提示</button>
+      </div>`);
+    $$('.chip', ai).forEach((ch, idx) => ch.addEventListener('click', () => {
+      if (idx === 1) {
+        addUser(ch.textContent);
+        addAI('<div class="a-text"><p>提示：想想数据库提交时检查的是「<b>有没有改同一行</b>」，还是「<b>之前读到的 count(*) ≥ 2 现在还成立吗</b>」？</p></div>');
+        return;
+      }
+      $('#feyChips', ai).classList.add('used'); ch.classList.add('picked');
+      addUser(ch.textContent);
+      state.feynman = 'done';
+      state.gaps[0].open = false;
+      state.gaps[0].src = '2-03 · 费曼补漏已闭合';
+      STEPS[2].leds[2] = 'done';
+      if (state.quiz === 'done') STEPS[2].st = 'done';
+      addAI('<div class="a-text"><p><b>讲得非常透彻！</b>工程上可用 <code>SERIALIZABLE</code> 或 <code>SELECT ... FOR UPDATE</code> 锁住前提行。该漏洞已自动闭合，现在可以点击右侧「开始第 4 步：锁与死锁排查」。</p></div>');
+      renderBays(); renderGaps(); renderTopState();
+      toast('漏洞已闭合 · 可进入第 4 步');
+    }));
+  }
+
+  function advanceToStep4() {
+    STEPS[2].st = 'done';
+    if (STEPS[2].score === '待测验' || STEPS[2].score === '稍后测') STEPS[2].score = '已学';
+    state.curStepIdx = 3;
+    STEPS[3].st = 'active'; STEPS[3].leds = ['now', 'todo', 'todo']; STEPS[3].score = '上课中';
+    setStepFlap(4);
+    addClearBanner('第 2 级第 4 步 · 锁与死锁排查', '已在干净上下文中开启新课 · 第 3 步笔记已归档');
+    addUser('开始第 2 级第 4 步：锁与死锁排查。');
+    addAI('<div class="a-text"><p>欢迎进入第 4 步「<b>锁与死锁排查</b>」。我们先从一个经典的双账户互转死锁场景切入：为什么两个事务按相反顺序加行锁就会互相卡死？</p></div>');
+    renderBays(); renderTopState();
+    toast('已进入第 4 步：锁与死锁排查');
+  }
+
+  $('#mainKey').addEventListener('click', () => {
+    if (state.quiz === 'asking' || state.feynman === 'waiting') {
+      scrollDown(); $('#compTa').focus();
+      toast('已定位到左侧作答区域');
+      return;
+    }
+    if (state.curStepIdx > 2) { $('#compTa').focus(); return; }
+    if (state.quiz === 'idle' || state.quiz === 'deferred') startQuiz();
+    else if (hasOpenGap()) startFeynman();
+    else advanceToStep4();
+  });
+
+  $('#secKey').addEventListener('click', () => {
+    if (state.quiz === 'idle') {
+      state.quiz = 'deferred';
+      STEPS[2].leds[1] = 'later'; STEPS[2].score = '稍后测';
+      renderBays(); renderTopState();
+      toast('已延后测验，可随时补测或进入第 4 步');
+    } else if (state.quiz === 'asking') {
+      state.quiz = 'deferred';
+      STEPS[2].leds[1] = 'later'; STEPS[2].score = '已暂存';
+      renderBays(); renderTopState();
+      toast('已暂存测验');
+    } else {
+      advanceToStep4();
+    }
+  });
+
+  /* ═════════════ 3-KEY CNC CASSETTE DECK + SEAMLESS CARD SLIDE ═════════════ */
+  const MODES = ['run', 'gap', 'arc'];
+  const PANELS = { run: '#pRun', gap: '#pGap', arc: '#pArc' };
+  let slideTimer = null;
+
+  function setMode(m) {
+    if (!PANELS[m]) return;
+    closeDrawer();
+    const prev = state.mode;
+    if (m === prev) return;
+    state.mode = m;
+    const dir = MODES.indexOf(m) > MODES.indexOf(prev) ? 1 : -1;
+
+    $$('.mk').forEach((b) => {
+      const target = b.dataset.mode === m;
+      const was = b.getAttribute('aria-selected') === 'true';
+      b.setAttribute('aria-selected', String(target));
+      b.classList.remove('latching', 'popping');
+      if (target && !was) reflow(b, 'latching');
+      else if (!target && was) reflow(b, 'popping');
+    });
+
+    const outEl = $(PANELS[prev]), inEl = $(PANELS[m]);
+    clearTimeout(slideTimer);
+    Object.values(PANELS).forEach((s) => {
+      const p = $(s);
+      p.classList.remove('slide-anim', 'from-r', 'from-l');
+      if (p !== outEl && p !== inEl) { p.classList.remove('on'); p.style.transform = ''; }
+    });
+
+    if (mq && mq.matches) {
+      outEl.classList.remove('on'); inEl.classList.add('on'); inEl.style.transform = '';
+      return;
+    }
+
+    inEl.style.transform = dir > 0 ? 'translateX(100%)' : 'translateX(-100%)';
+    inEl.style.zIndex = '3'; outEl.style.zIndex = '2';
+    inEl.classList.add('on', dir > 0 ? 'from-r' : 'from-l');
+    void inEl.offsetWidth;
+    outEl.classList.add('slide-anim'); inEl.classList.add('slide-anim');
+    outEl.style.transform = dir > 0 ? 'translateX(-100%)' : 'translateX(100%)';
+    inEl.style.transform = 'translateX(0)';
+    slideTimer = setTimeout(() => {
+      outEl.classList.remove('on', 'slide-anim'); outEl.style.transform = ''; outEl.style.zIndex = '';
+      inEl.classList.remove('slide-anim', 'from-r', 'from-l'); inEl.style.transform = ''; inEl.style.zIndex = '';
+    }, 340);
+  }
+  $$('.mk').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  /* ═════════════ CHAT & HOST CONTROLS ═════════════ */
+  $('#chatCol').addEventListener('click', (e) => {
+    const h = e.target.closest('.tool-head');
+    if (h) {
+      const open = h.parentElement.classList.toggle('open');
+      h.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    const seg = e.target.closest('#mvcc .seg button');
+    if (seg) {
+      $('#mvcc').dataset.iso = seg.dataset.iso;
+      $$('#mvcc .seg button').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
+    }
+  });
+
+  function sendComposer() {
+    const ta = $('#compTa'); const v = ta.value.trim(); if (!v) return;
+    ta.value = ''; addUser(v);
+    addAI(`<div class="a-text"><p>收到你的提问：「${esc(v)}」。当前处于第 2 级第 ${STEPS[state.curStepIdx].n} 步（${esc(STEPS[state.curStepIdx].title)}），我会基于本步上下文为你继续拆解。</p></div>`);
+  }
+  $('#compSend').addEventListener('click', sendComposer);
+  $('#compTa').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendComposer(); } });
+
+  $('#newThreadBtn').addEventListener('click', () => toast('新建学习方向将打开独立对话与专属控制台'));
+  $('#rustThr').addEventListener('click', () => toast('切换到「Rust 所有权」将联动切换其学习控制台'));
+  $('#resetBtn').addEventListener('click', () => location.reload());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeDrawer();
+  });
+
+  /* ═════════════ BOOT ═════════════ */
+  initFlaps();
+  renderBays();
+  renderGaps();
+  renderArchive();
+  renderTopState();
+})();
+</script>
+</body>
+</html>
